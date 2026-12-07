@@ -10,7 +10,7 @@ set -euo pipefail
 #   packages  dnf/copr/flatpak installs, docker, login shell
 #   dotfiles  stow links, neovim config
 #   tools     mise tools (incl. npm: hunk, summarize), depsguard, capture
-#   agents    pi, beads, skills (pi packages come from the stowed settings.json)
+#   agents    pi, beads, bv (pi packages come from the stowed settings.json)
 
 DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # mise shims carry npm/cargo/go installed below; ~/go/bin carries `go install`
@@ -98,14 +98,19 @@ dotfiles() {
         config/*) target="$HOME/.config/${rel#config/}" ;;
         bash/*) target="$HOME/${rel#bash/}" ;;
         pi/*) target="$HOME/${rel#pi/}" ;;
+        agents/*) target="$HOME/${rel#agents/}" ;;
         esac
         rm -f "$target"
-    done < <(git -C "$DOTFILES_DIR" ls-files config bash pi)
+    done < <(git -C "$DOTFILES_DIR" ls-files config bash pi agents)
     stow --no-folding -d "$DOTFILES_DIR" -t "$HOME/.config" config
     stow --no-folding -d "$DOTFILES_DIR" -t "$HOME" bash
     # ponytail: only settings.json is tracked; auth.json, sessions and the
     # install/npm/git trees are runtime state and stay out of the repo.
     stow --no-folding -d "$DOTFILES_DIR" -t "$HOME" pi
+    # ponytail: only the hand-written skills are tracked. Skills from the npx
+    # `skills` CLI would be stow conflicts, so that tree is deliberately not
+    # installed by bootstrap any more.
+    stow --no-folding -d "$DOTFILES_DIR" -t "$HOME" agents
 
     echo "==> neovim config"
     if [ -d "$HOME/.config/nvim/.git" ]; then
@@ -186,7 +191,7 @@ agents() {
         }
     fi
 
-    # pi packages (ponytail, context-mode, subagents) are not installed here:
+    # pi packages (ponytail, subagents) are not installed here:
     # the stowed settings.json lists them in "packages" and pi installs what is
     # missing on startup.
 
@@ -205,31 +210,6 @@ agents() {
     else
         curl -fsSL "https://raw.githubusercontent.com/Dicklesworthstone/beads_viewer/9f7d0b703d845f2c050e6fdcd68887414e2b1a3f/install.sh" | bash
     fi
-
-    echo "==> matt pocock skills (engineering + productivity)"
-    # ponytail: run every time so skills added to this list below reach machines
-    # that already have a lock file; `add` is idempotent. npx -y also skips its own
-    # "install skills?" prompt, which would otherwise block an unattended run.
-    # -a pi keeps the skills pi-only: no links are written into other harnesses.
-    npx -y skills@latest add mattpocock/skills \
-        --skill ask-matt --skill grill-with-docs --skill triage \
-        --skill improve-codebase-architecture --skill setup-matt-pocock-skills \
-        --skill to-spec --skill to-tickets --skill implement --skill implement-spec \
-        --skill wayfinder --skill retro --skill prototype --skill diagnosing-bugs \
-        --skill research --skill tdd --skill domain-modeling --skill codebase-design \
-        --skill code-review --skill pr --skill wizard \
-        --skill grill-me --skill handoff --skill teach --skill to-questionnaire \
-        --skill wait-what --skill grilling --skill writing-for-agents \
-        -g -a pi -y
-
-    echo "==> josjis skill (grill-to-PR chain)"
-    # ponytail: josjis chains the matt pocock skills above by name (~/.agents/skills),
-    # so it installs after them. setup-josjis is the phase-2 gate that configures the
-    # issue tracker, and a missing one makes /josjis demand a command that isn't
-    # installed. Same idempotent `add` path for both.
-    npx -y skills@latest add kobamkode/kobamkode-skill \
-        --skill josjis --skill setup-josjis \
-        -g -a pi -y
 }
 
 main() {
