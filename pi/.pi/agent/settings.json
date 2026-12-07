@@ -1,17 +1,21 @@
 {
   "packages": [
-    "git:github.com/DietrichGebert/ponytail",
-    "npm:context-mode",
-    "npm:@tintinweb/pi-subagents"
+    "git:github.com/DietrichGebert/ponytail"
   ],
   "defaultProvider": "opencode-go",
   "defaultModel": "deepseek-v4.1-flash",
+  "defaultTools": [
+    "+codemode"
+  ],
   "enableSkillCommands": true,
   "quietStartup": true,
   "enableInstallTelemetry": false,
   "hideThinkingBlock": true,
-  "lastChangelogVersion": "1.6.1",
+  "lastChangelogVersion": "1.8.0",
   "extensionChangelogVersions": {
     "{\"source\":\"npm:@tintinweb/pi-subagents\",\"scope\":\"user\"}": "0.26.3"
-  }
+  },
+  "extensions": [
+    "/home/mario/.local/share/opencode-console/cli/pi-extension.js"
+  ]
 }
