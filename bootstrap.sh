@@ -215,8 +215,10 @@ main() {
 
     # repos live under ~/dev (aliases and vault paths assume it). capture
     # refuses a missing vault or a missing CAPTURE_DAILY_DIR and never creates
-    # either, so both get made on every run, whichever section was asked for.
-    mkdir -p "$HOME/dev" "$HOME/vaults/journal/daily"
+    # either, so they get made on every run — the vault only once the home repo
+    # is there, since creating it first would block the clone into ~/dev/home.
+    mkdir -p "$HOME/dev"
+    [ -d "$HOME/dev/home" ] && mkdir -p "$HOME/dev/home/wiki/daily"
 
     case ${1:-all} in
     all)
