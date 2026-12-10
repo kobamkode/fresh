@@ -1,6 +1,6 @@
 ---
 name: focus
-description: "Use when the user wants a focus session: pick one captured task, explore the topic properly, and capture the thinking back into vaults/journal/notes. Runs capture move, lists tasks, then hands the write-up to the capture skill."
+description: "Use when the user wants a focus session: pick one captured task, explore the topic properly, and capture the thinking back into the wiki vault's notes directory. Runs capture move, lists tasks, then hands the write-up to the capture skill."
 ---
 
 # focus

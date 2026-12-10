@@ -1,6 +1,6 @@
 ---
 name: capture
-description: "Use when the user captures a thought, snippet, or write-up: saves it as a note in vaults/journal/notes, then appends a linked entry with its capture id to today's daily note using the capture tool."
+description: "Use when the user captures a thought, snippet, or write-up: saves it as a note in the wiki vault's notes directory, then appends a linked entry with its capture id to today's daily note using the capture tool."
 ---
 
 # capture
@@ -11,7 +11,7 @@ Two writes, one id: the note holds the content, the daily line points at it.
 
 1. The note body is the user's text, verbatim. Fix nothing, expand nothing, invent no sections, conclusions, or facts. A one-line thought makes a one-line note — that is correct.
 2. Title: short, from the content, sentence case, no trailing period. Slug: 3–5 lowercase hyphenated words from the title.
-3. Write the note with the `write` tool to `${CAPTURE_VAULT:-$HOME/vaults/journal}/notes/<slug>.md` (`mkdir -p` the folder first if missing):
+3. Write the note with the `write` tool to `${CAPTURE_VAULT:-$HOME/dev/home/wiki}/notes/<slug>.md` (`mkdir -p` the folder first if missing):
 
    ```markdown
    ---
@@ -47,7 +47,7 @@ Note first, daily entry second. If `capture` fails (missing binary, `CAPTURE_VAU
 ## Check before replying
 
 ```sh
-v="${CAPTURE_VAULT:-$HOME/vaults/journal}"
+v="${CAPTURE_VAULT:-$HOME/dev/home/wiki}"
 head -6 "$v/notes/<slug>.md"                 # frontmatter + title + body present
 capture -l | tail -1                         # the entry just added
 id=$(capture -l | tail -1 | cut -d'|' -f2 | tr -d ' ')
