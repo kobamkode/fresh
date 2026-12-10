@@ -98,19 +98,14 @@ dotfiles() {
         config/*) target="$HOME/.config/${rel#config/}" ;;
         bash/*) target="$HOME/${rel#bash/}" ;;
         pi/*) target="$HOME/${rel#pi/}" ;;
-        agents/*) target="$HOME/${rel#agents/}" ;;
         esac
         rm -f "$target"
-    done < <(git -C "$DOTFILES_DIR" ls-files config bash pi agents)
+    done < <(git -C "$DOTFILES_DIR" ls-files config bash pi)
     stow --no-folding -d "$DOTFILES_DIR" -t "$HOME/.config" config
     stow --no-folding -d "$DOTFILES_DIR" -t "$HOME" bash
     # ponytail: only settings.json is tracked; auth.json, sessions and the
     # install/npm/git trees are runtime state and stay out of the repo.
     stow --no-folding -d "$DOTFILES_DIR" -t "$HOME" pi
-    # ponytail: only the hand-written skills are tracked. Skills from the npx
-    # `skills` CLI would be stow conflicts, so that tree is deliberately not
-    # installed by bootstrap any more.
-    stow --no-folding -d "$DOTFILES_DIR" -t "$HOME" agents
 
     echo "==> neovim config"
     if [ -d "$HOME/.config/nvim/.git" ]; then
