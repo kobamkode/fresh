@@ -156,7 +156,11 @@ tools() {
     fi
 
     echo "==> capture"
-    go install github.com/kobamkode/capture@latest
+    # mise tool (go: backend), not `go install`, for the same reason as the npm
+    # CLIs above: mise sets GOBIN to the active toolchain's bin, so a go bump
+    # leaves the binary behind in the old version's dir and the shim dies with
+    # "capture is not provided by the active go@1.27.5".
+    mise use --global 'go:github.com/kobamkode/capture@latest'
 }
 
 agents() {
