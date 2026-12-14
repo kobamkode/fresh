@@ -42,6 +42,10 @@ bash -n bootstrap.sh bash/.bashrc.d/*.sh
   same versioned directories).
 - **Keep the `# ponytail:` comments.** Each one records why a non-obvious
   decision exists; they are documentation, not leftovers.
+- **Re-stow through bootstrap, not `stow` by hand.** The `pi` package now holds
+  a copied `settings.json`, so a bare `stow -d ~/fresh -t ~ pi` aborts on it
+  (nothing links) unless the file is removed first, which is what the deletion
+  loop does. `./bootstrap.sh dotfiles` is the safe re-link command.
 - **Track inputs, not derived output.** `config/cosmic` holds what was chosen by
   hand (panel layout, shortcuts, comp, background, time/idle, theme `accent`).
   The rest of `CosmicTheme.*/v2` is recomputed by COSMIC from `accent`, so
@@ -61,6 +65,7 @@ bash -n bootstrap.sh bash/.bashrc.d/*.sh
   tmux auto-attach).
 - `config/{ghostty,tmux,cosmic}/` — stowed to `~/.config`.
 - `pi/.pi/agent/settings.json` — the only tracked pi file; bootstrap copies it
-  over `~/.pi/agent/settings.json` after stowing, because pi rewrites that file
-  atomically and a symlink dies on the first write. `auth.json`, `sessions/` and
-  the `install/`, `npm/`, `git/` trees stay untracked.
+  over `~/.pi/agent/settings.json` after stowing (pi rewrites that file
+  atomically, so a symlink dies on the first write, and a later bare `stow pi`
+  reports a conflict instead of relinking). `auth.json`, `sessions/` and the
+  `install/`, `npm/`, `git/` trees stay untracked.
