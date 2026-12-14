@@ -1,0 +1,3 @@
+# machine-local values, never tracked
+*.local.env
+99-local.env
