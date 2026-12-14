@@ -62,7 +62,8 @@ bash -n bootstrap.sh bash/.bashrc.d/*.sh
 - `bash/.bashrc.d/` — stowed to `~/.bashrc.d/`, sourced in filename order:
   `00-env` (env vars, PATH), `10-options` (interactive-only shell options),
   `20-aliases` (aliases, `update`, `ytraw`), `30-tools` (mise/starship/zoxide,
-  tmux auto-attach).
+  tmux auto-attach). Machine-local values go in an untracked
+  `~/.bashrc.d/99-local.env`, which `00-env` sources when present.
 - `config/{ghostty,tmux,cosmic}/` — stowed to `~/.config`.
 - `pi/.pi/agent/settings.json` — the only tracked pi file; bootstrap copies it
   over `~/.pi/agent/settings.json` after stowing (pi rewrites that file
