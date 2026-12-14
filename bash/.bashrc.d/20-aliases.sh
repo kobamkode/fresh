@@ -4,15 +4,16 @@ alias t="tmux"
 alias ta="tmux a"
 alias lg="lazygit"
 alias ld="lazydocker"
-alias c="capture -t"
 alias cn="capture"
+alias c="capture -t"
 alias cl="capture -l"
 alias co="capture open"
+alias ca="capture ask"
 alias clw="capture -l -w"
 
 # --no-approve, like bootstrap.sh: otherwise a project-local .pi/settings.json
 # turns the extension update into an approval prompt mid-run.
-update() { sudo dnf -y upgrade && flatpak -y update && mise upgrade && pi update --extensions --no-approve; }
+update() { sudo dnf -y upgrade && flatpak -y update && mise upgrade && pi update --no-approve && pi update --extensions --no-approve; }
 
 ytraw() {
     if [ $# -lt 1 ]; then
