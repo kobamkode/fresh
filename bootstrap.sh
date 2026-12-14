@@ -107,6 +107,12 @@ dotfiles() {
     # install/npm/git trees are runtime state and stay out of the repo.
     stow --no-folding -d "$DOTFILES_DIR" -t "$HOME" pi
 
+    # ponytail: pi rewrites settings.json with an atomic rename, which replaces
+    # the stow symlink with a real file on the first run; copy it instead so the
+    # tracked file stays the source and a rebuild keeps skills and packages.
+    rm -f "$HOME/.pi/agent/settings.json"
+    install -m 644 "$DOTFILES_DIR/pi/.pi/agent/settings.json" "$HOME/.pi/agent/settings.json"
+
     echo "==> neovim config"
     if [ -d "$HOME/.config/nvim/.git" ]; then
         git -C "$HOME/.config/nvim" pull --rebase --autostash || {

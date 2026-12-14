@@ -1,6 +1,10 @@
 {
   "packages": [
-    "git:github.com/DietrichGebert/ponytail"
+    "git:github.com/DietrichGebert/ponytail",
+    "npm:pi-subagents"
+  ],
+  "skills": [
+    "~/dev/home/skills"
   ],
   "defaultProvider": "opencode-go",
   "defaultModel": "deepseek-v4.1-flash",
@@ -11,7 +15,6 @@
   "quietStartup": true,
   "enableInstallTelemetry": false,
   "hideThinkingBlock": true,
-  "lastChangelogVersion": "1.8.0",
   "extensions": [
     "/home/mario/.local/share/opencode-console/cli/pi-extension.js"
   ]
