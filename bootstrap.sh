@@ -41,10 +41,6 @@ packages() {
         git gh neovim tmux ripgrep fd-find fzf bash-completion ghostty zoxide stow glances tealdeer
     sudo dnf install -y jetbrainsmono-nerd-font
     fc-cache -f
-    # ponytail: DBeaver has no official Fedora RPM repo, so `dnf upgrade` never
-    # updates it — re-running bootstrap is the update path. Compare the CDN's
-    # `-latest-` redirect version against the installed one so a current install
-    # skips the full RPM download. Fix this URL if DBeaver renames the file scheme.
     DBEAVER_URL=https://dbeaver.io/files/dbeaver-ce-latest-linux-x86_64.rpm
     dbeaver_latest=$(curl -fsSI "$DBEAVER_URL" \
         | sed -n 's#^[Ll]ocation:.*/dbeaver-ce-\([0-9][^/]*\)-linux.*#\1#p' | tr -d '\r')
@@ -80,19 +76,10 @@ packages() {
 
 dotfiles() {
     echo "==> git identity"
-    # ponytail: seed only, never override. A repo or machine that already answers
-    # for itself keeps its identity, and per-repo user.* still outranks these
-    # globals. The literals live here because a fresh box cannot commit until an
-    # identity exists and bootstrap never prompts; they are the same two values
-    # every commit in this repo already carries.
     git config --global user.name >/dev/null || git config --global user.name "Mario Wibisono"
     git config --global user.email >/dev/null || git config --global user.email "kobamkode@gmail.com"
 
     echo "==> stow dotfiles"
-    # ponytail: stow refuses to overwrite a real file, so drop every path this repo
-    # tracks before linking. Deriving the list from git keeps it from drifting as
-    # configs are added or removed, and leaves untracked neighbours alone (COSMIC
-    # writes sibling settings in the same versioned directories).
     while IFS= read -r rel; do
         case $rel in
         config/*) target="$HOME/.config/${rel#config/}" ;;
@@ -103,13 +90,8 @@ dotfiles() {
     done < <(git -C "$DOTFILES_DIR" ls-files config bash pi)
     stow --no-folding -d "$DOTFILES_DIR" -t "$HOME/.config" config
     stow --no-folding -d "$DOTFILES_DIR" -t "$HOME" bash
-    # ponytail: only settings.json is tracked; auth.json, sessions and the
-    # install/npm/git trees are runtime state and stay out of the repo.
     stow --no-folding -d "$DOTFILES_DIR" -t "$HOME" pi
 
-    # ponytail: pi rewrites settings.json with an atomic rename, which replaces
-    # the stow symlink with a real file on the first run; copy it instead so the
-    # tracked file stays the source and a rebuild keeps skills and packages.
     rm -f "$HOME/.pi/agent/settings.json"
     install -m 644 "$DOTFILES_DIR/pi/.pi/agent/settings.json" "$HOME/.pi/agent/settings.json"
 
@@ -128,8 +110,6 @@ dotfiles() {
 
 tools() {
     echo "==> dev tools (mise)"
-    # ponytail: mise.run is upstream's recommended Linux install and keeps the
-    # binary when it is the same release or newer, so re-runs are a no-op.
     curl -fsSL https://mise.run | sh
     # node pinned at 26 (summarize needs >=24); the rest float.
     mise use --global node@26 go hugo-extended bun rust starship@latest lazygit lazydocker
@@ -149,10 +129,6 @@ tools() {
     # layout: first two and next two characters of the crate name.
     dg_latest=$(curl -fsSL https://index.crates.io/de/ps/depsguard \
         | sed -n 's/.*"vers":"\([^"]*\)".*/\1/p' | tail -1)
-    # ponytail: test -x before running depsguard. With set -o pipefail, a
-    # missing binary here makes the pipeline (and so this assignment) exit 127,
-    # which set -e turns into a silent abort of the whole run — case and capture
-    # below would never install.
     dg_current=
     if [ -x "$HOME/.cargo/bin/depsguard" ]; then
         dg_current=$("$HOME/.cargo/bin/depsguard" --version | awk '{print $2}')
@@ -180,11 +156,6 @@ agents() {
     if command -v pi >/dev/null 2>&1; then
         pi update --no-approve
     else
-        # ponytail: a dead ~/.local/bin/pi link (what an interrupted earlier run
-        # leaves behind) makes the installer install to ~/.pi/agent/bin instead
-        # and exit 0 saying "installed successfully", but PATH still resolves to
-        # the broken link, so every pi step below fails. Clear the link first so
-        # the installer owns that path again, and verify rather than trust.
         if [ -L "$HOME/.local/bin/pi" ] && [ ! -e "$HOME/.local/bin/pi" ]; then
             rm -f "$HOME/.local/bin/pi"
         fi

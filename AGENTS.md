@@ -40,8 +40,8 @@ bash -n bootstrap.sh bash/.bashrc.d/*.sh
   `config/` and `bash/` first. That list is derived, never hand-maintained, and
   it leaves untracked siblings alone (COSMIC writes other settings inside the
   same versioned directories).
-- **Keep the `# ponytail:` comments.** Each one records why a non-obvious
-  decision exists; they are documentation, not leftovers.
+- **No debt comments.** Do not add `shortcut:` or `# ponytail:` notes; a limit
+  the code cannot show gets fixed, not annotated.
 - **Re-stow through bootstrap, not `stow` by hand.** The `pi` package now holds
   a copied `settings.json`, so a bare `stow -d ~/fresh -t ~ pi` aborts on it
   (nothing links) unless the file is removed first, which is what the deletion
