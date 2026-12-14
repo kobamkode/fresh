@@ -1,27 +1,19 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Bootstrap for a Fedora workstation. Sections rerun on their own — a config
-# edit needs only `./bootstrap.sh dotfiles`, which takes seconds — but a
-# section assumes the earlier ones ran on this machine at least once
-# (tools before agents: agents need mise's node).
-#
-#   all       everything, in order (new machine)
-#   packages  dnf/copr/flatpak installs, docker, login shell
-#   dotfiles  stow links, neovim config
-#   tools     mise tools (incl. npm: hunk, summarize), depsguard, capture
-#   agents    pi, beads, bv (pi packages come from the stowed settings.json)
+# Sections: all|packages|dotfiles|tools|agents. Each reruns on its own, but
+# assumes the earlier ones ran here once — tools before agents, because agents
+# need mise's node. `all` is a new machine minus agents: those stay a separate
+# step.
 
 DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# mise shims carry npm/cargo/go installed below; ~/go/bin carries `go install`
-# binaries and ~/.local/bin the curl installers.
+# mise shims and ~/.local/bin carry what the sections below install.
 export PATH="$HOME/.local/bin:$HOME/.local/share/mise/shims:$HOME/go/bin:$PATH"
 
 packages() {
     sudo -v
-    # keep the sudo timestamp alive for the whole run: a system upgrade plus the
-    # package installs can outlast sudo's 5-minute window, which would otherwise
-    # stall an unattended run at a password prompt. `sudo -n true` refreshes it.
+    # An upgrade can outlast sudo's 5-minute window; refresh the timestamp so an
+    # unattended run does not stall at a password prompt.
     (
         while sudo -n true 2>/dev/null; do sleep 60; done
     ) &
@@ -57,8 +49,8 @@ packages() {
     sudo usermod -aG docker "$(id -un)"
 
     echo "==> tailscale"
-    # Fedora has no tailscale package; its own repo is the update path. Only the
-    # daemon is installed here — `tailscale up` needs an interactive login.
+    # No Fedora package, so its repo is the update path. Only the daemon:
+    # `tailscale up` stays interactive.
     [ -f /etc/yum.repos.d/tailscale.repo ] || \
         sudo dnf config-manager addrepo --from-repofile=https://pkgs.tailscale.com/stable/fedora/tailscale.repo
     sudo dnf install -y tailscale
@@ -113,20 +105,14 @@ tools() {
     curl -fsSL https://mise.run | sh
     # node pinned at 26 (summarize needs >=24); the rest float.
     mise use --global node@26 go hugo-extended bun rust starship@latest lazygit lazydocker
-    # npm CLIs are mise tools (npm: backend), not `npm install -g`: a global
-    # install lands inside whichever node version was active, so the next node
-    # bump leaves a shim pointing at a version without the package ("hunk is
-    # not provided by the active node@26"). As a mise tool the shim belongs to
-    # the package itself, and `mise upgrade` below is the update path. Node must
-    # already be installed, hence the line above.
+    # npm: tools, not `npm install -g`: a global install lives inside the active
+    # node version and dies on the next node bump. Needs the node from above.
     mise use --global 'npm:hunkdiff@latest' 'npm:@steipete/summarize@latest'
     mise upgrade
 
     echo "==> depsguard"
-    # Fedora has no package and the TUI cannot be scripted, so this only installs
-    # the binary; run `depsguard` to apply fixes. crates.io is the update path, so
-    # rebuild only when a newer version is published. The URL is the sparse index
-    # layout: first two and next two characters of the crate name.
+    # No Fedora package and no scriptable install; crates.io is the update path.
+    # The URL is the sparse index path: de/ps/ for "depsguard".
     dg_latest=$(curl -fsSL https://index.crates.io/de/ps/depsguard \
         | sed -n 's/.*"vers":"\([^"]*\)".*/\1/p' | tail -1)
     dg_current=
@@ -138,21 +124,15 @@ tools() {
     fi
 
     echo "==> capture"
-    # mise tool (go: backend), not `go install`, for the same reason as the npm
-    # CLIs above: mise sets GOBIN to the active toolchain's bin, so a go bump
-    # leaves the binary behind in the old version's dir and the shim dies with
-    # "capture is not provided by the active go@1.27.5".
+    # go: tool for the same reason as the npm CLIs above.
     mise use --global 'go:github.com/kobamkode/capture@latest'
 }
 
 agents() {
     echo "==> pi"
-    # pi update is the supported update path and no-ops when current; the
-    # installer only runs on a machine where pi is missing. The installer has no
-    # --yes flag and reads its action menu and "Start pi now?" prompt straight
-    # from /dev/tty, so run it under setsid: stdin is the curl pipe and the new
-    # session has no controlling terminal, which makes it take the unattended
-    # defaults (its node/npm prompt is moot because mise installed node above).
+    # pi update is the supported path and no-ops when current. The installer has
+    # no --yes and reads its menu from /dev/tty, so setsid plus a piped stdin
+    # makes it take the unattended defaults.
     if command -v pi >/dev/null 2>&1; then
         pi update --no-approve
     else
@@ -167,20 +147,15 @@ agents() {
         }
     fi
 
-    # pi packages (ponytail, subagents) are not installed here:
-    # the stowed settings.json lists them in "packages" and pi installs what is
-    # missing on startup.
+    # Packages come from settings.json: pi installs what it lists on startup.
 
     echo "==> beads (bd)"
-    # official installer: verifies release checksum, installs to ~/.local/bin
     [ -x "$HOME/.local/bin/bd" ] || \
         curl -fsSL https://raw.githubusercontent.com/gastownhall/beads/main/scripts/install.sh | bash
 
     echo "==> beads viewer (bv)"
-    # bv --update is the supported update path, verifies the release checksum, and
-    # no-ops when current. install.sh only runs where bv is missing; pinned to a
-    # reviewed commit because curl|bash runs whatever that URL serves, and it
-    # installs into ~/.local/bin.
+    # bv --update verifies the checksum and no-ops when current. The install is
+    # pinned to a commit: curl|bash runs whatever that URL serves.
     if [ -x "$HOME/.local/bin/bv" ]; then
         "$HOME/.local/bin/bv" --update --yes
     else
@@ -194,10 +169,9 @@ main() {
         exit 1
     fi
 
-    # repos live under ~/dev (aliases and vault paths assume it). capture
-    # refuses a missing vault or a missing CAPTURE_DAILY_DIR and never creates
-    # either, so they get made on every run — the vault only once the home repo
-    # is there, since creating it first would block the clone into ~/dev/home.
+    # capture refuses a missing vault rather than creating it, and the vault has
+    # to wait for the home clone: created early, it blocks the clone into the
+    # same path.
     mkdir -p "$HOME/dev"
     [ -d "$HOME/dev/home" ] && mkdir -p "$HOME/dev/home/wiki/daily"
 
@@ -206,7 +180,7 @@ main() {
         packages
         dotfiles
         tools
-        # :agents
+        # agents stay manual: run `./bootstrap.sh agents` after.
         echo "done. re-login for bash and the docker group to take effect."
         ;;
     packages | dotfiles | tools | agents) "$1" ;;
