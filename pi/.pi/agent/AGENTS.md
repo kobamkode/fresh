@@ -5,3 +5,4 @@ stays in context for the rest of the session.
 Never write `shortcut:` or `# ponytail:` debt comments, whatever a skill says:
 fix the limit or leave the code plain.
 Stage explicit paths for each commit and check the staged diff with `git diff --cached --stat` before committing.
+Stop a background process by its PID or with a bracketed pattern such as `pkill -f '[v]ite dev'`.
